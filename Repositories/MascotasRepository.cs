@@ -14,7 +14,54 @@ namespace RescatApp.Repositories
                 ?? throw new InvalidOperationException("Cadena de conexión 'DefaultConnection' no encontrada en appsettings.");
         }
 
-// List (Obtener todas las mascotas con filtros opcionales)
+        // Helpers para aceptar tanto IDs ("1") como nombres ("Pequeño", "En Tratamiento", "En Proceso")
+        private static object MapearTamano(string? tamano)
+        {
+            if (string.IsNullOrWhiteSpace(tamano)) return DBNull.Value;
+            if (int.TryParse(tamano, out int id)) return id;
+
+            return tamano.Trim().ToLowerInvariant() switch
+            {
+                "pequeño" or "pequeno" => 1,
+                "mediano" => 2,
+                "grande" => 3,
+                "muy grande" or "gigante" => 4,
+                _ => 1
+            };
+        }
+
+        private static object MapearEstadoSalud(string? estadoSalud)
+        {
+            if (string.IsNullOrWhiteSpace(estadoSalud)) return DBNull.Value;
+            if (int.TryParse(estadoSalud, out int id)) return id;
+
+            return estadoSalud.Trim().ToLowerInvariant() switch
+            {
+                "excelente" or "sano" => 1,
+                "bueno" or "regular" or "estable" => 2,
+                "en tratamiento" or "tratamiento" => 3,
+                "delicado" or "crítico" or "critico" => 4,
+                "recuperación" or "recuperacion" => 5,
+                _ => 1
+            };
+        }
+
+        private static int MapearEstadoAdopcion(string? estadoAdopcion)
+        {
+            if (string.IsNullOrWhiteSpace(estadoAdopcion)) return 1;
+            if (int.TryParse(estadoAdopcion, out int id)) return id;
+
+            return estadoAdopcion.Trim().ToLowerInvariant() switch
+            {
+                "disponible" => 1,
+                "en proceso" or "proceso" or "pendiente" => 2,
+                "adoptado" or "adoptada" => 3,
+                "no disponible" => 4,
+                _ => 1
+            };
+        }
+
+        // List (Obtener todas las mascotas con filtros opcionales)
         public async Task<List<Mascota>> ObtenerMascotasAsync(string? especie, string? tamano)
         {
             var mascotas = new List<Mascota>();
@@ -30,12 +77,12 @@ namespace RescatApp.Repositories
                                             estado_adopcion, id_rescatista 
                                      FROM tbl_mascota 
                                      WHERE (@especie IS NULL OR LOWER(especie) = LOWER(@especie))
-                                       AND (@tamano IS NULL OR LOWER(CAST(tamano AS NVARCHAR(50))) = LOWER(@tamano))";
+                                       AND (@tamano IS NULL OR tamano = @tamano)";
 
                     using (var command = new SqlCommand(query, connection))
                     {
                         command.Parameters.AddWithValue("@especie", (object?)especie ?? DBNull.Value);
-                        command.Parameters.AddWithValue("@tamano", (object?)tamano ?? DBNull.Value);
+                        command.Parameters.AddWithValue("@tamano", MapearTamano(tamano));
 
                         using (var reader = await command.ExecuteReaderAsync())
                         {
@@ -147,11 +194,11 @@ namespace RescatApp.Repositories
                         command.Parameters.AddWithValue("@raza", (object?)mascota.Raza ?? DBNull.Value);
                         command.Parameters.AddWithValue("@edad", (object?)mascota.EdadAprox ?? DBNull.Value);
                         command.Parameters.AddWithValue("@sexo", (object?)mascota.Sexo ?? DBNull.Value);
-                        command.Parameters.AddWithValue("@tamano", (object?)mascota.Tamano ?? DBNull.Value);
-                        command.Parameters.AddWithValue("@estadoSalud", (object?)mascota.EstadoSalud ?? DBNull.Value);
+                        command.Parameters.AddWithValue("@tamano", MapearTamano(mascota.Tamano));
+                        command.Parameters.AddWithValue("@estadoSalud", MapearEstadoSalud(mascota.EstadoSalud));
                         command.Parameters.AddWithValue("@descripcion", (object?)mascota.Descripcion ?? DBNull.Value);
-                        command.Parameters.AddWithValue("@fechaIngreso", mascota.FechaIngreso);
-                        command.Parameters.AddWithValue("@estadoAdopcion", mascota.EstadoAdopcion);
+                        command.Parameters.AddWithValue("@fechaIngreso", mascota.FechaIngreso == default ? DateTime.Now : mascota.FechaIngreso);
+                        command.Parameters.AddWithValue("@estadoAdopcion", MapearEstadoAdopcion(mascota.EstadoAdopcion));
                         command.Parameters.AddWithValue("@idRescatista", mascota.IdRescatista);
 
                         var newId = await command.ExecuteScalarAsync();
@@ -192,10 +239,10 @@ namespace RescatApp.Repositories
                         command.Parameters.AddWithValue("@raza", (object?)mascota.Raza ?? DBNull.Value);
                         command.Parameters.AddWithValue("@edad", (object?)mascota.EdadAprox ?? DBNull.Value);
                         command.Parameters.AddWithValue("@sexo", (object?)mascota.Sexo ?? DBNull.Value);
-                        command.Parameters.AddWithValue("@tamano", (object?)mascota.Tamano ?? DBNull.Value);
-                        command.Parameters.AddWithValue("@estadoSalud", (object?)mascota.EstadoSalud ?? DBNull.Value);
+                        command.Parameters.AddWithValue("@tamano", MapearTamano(mascota.Tamano));
+                        command.Parameters.AddWithValue("@estadoSalud", MapearEstadoSalud(mascota.EstadoSalud));
                         command.Parameters.AddWithValue("@descripcion", (object?)mascota.Descripcion ?? DBNull.Value);
-                        command.Parameters.AddWithValue("@estadoAdopcion", mascota.EstadoAdopcion);
+                        command.Parameters.AddWithValue("@estadoAdopcion", MapearEstadoAdopcion(mascota.EstadoAdopcion));
 
                         int rows = await command.ExecuteNonQueryAsync();
                         return rows > 0;

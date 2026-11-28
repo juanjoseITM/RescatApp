@@ -13,6 +13,22 @@ namespace RescatApp.Repositories
                 ?? throw new InvalidOperationException("Cadena de conexión 'DefaultConnection' no encontrada.");
         }
 
+        private static object MapearEstadoSalud(string? estadoSalud)
+        {
+            if (string.IsNullOrWhiteSpace(estadoSalud)) return DBNull.Value;
+            if (int.TryParse(estadoSalud, out int id)) return id;
+
+            return estadoSalud.Trim().ToLowerInvariant() switch
+            {
+                "excelente" or "sano" => 1,
+                "bueno" or "regular" or "estable" => 2,
+                "en tratamiento" or "tratamiento" => 3,
+                "delicado" or "crítico" or "critico" => 4,
+                "recuperación" or "recuperacion" => 5,
+                _ => 1
+            };
+        }
+
         public async Task<List<SeguimientoPostadopcion>> ObtenerPorMascotaIdAsync(int idMascota)
         {
             var seguimientos = new List<SeguimientoPostadopcion>();
@@ -75,9 +91,9 @@ namespace RescatApp.Repositories
 
                     using (var command = new SqlCommand(query, connection))
                     {
-                        command.Parameters.AddWithValue("@fecha", seguimiento.FechaSeguimiento);
+                        command.Parameters.AddWithValue("@fecha", seguimiento.FechaSeguimiento == default ? DateTime.Now : seguimiento.FechaSeguimiento);
                         command.Parameters.AddWithValue("@peso", (object?)seguimiento.PesoActual ?? DBNull.Value);
-                        command.Parameters.AddWithValue("@estadoSalud", (object?)seguimiento.EstadoSalud ?? DBNull.Value);
+                        command.Parameters.AddWithValue("@estadoSalud", MapearEstadoSalud(seguimiento.EstadoSalud));
                         command.Parameters.AddWithValue("@observaciones", (object?)seguimiento.Observaciones ?? DBNull.Value);
                         command.Parameters.AddWithValue("@foto", (object?)seguimiento.FotoEvidencia ?? DBNull.Value);
                         command.Parameters.AddWithValue("@idMascota", seguimiento.IdMascota);

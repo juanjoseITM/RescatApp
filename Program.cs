@@ -10,9 +10,10 @@ using RescatApp.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// 1. Controladores (los enums viajan en el JSON como texto: "Adoptante", no 1)
+// 1. Controladores (los enums viajan en el JSON como texto o número)
 builder.Services.AddControllers()
-    .AddJsonOptions(options => options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+    .AddJsonOptions(options =>
+        options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter(namingPolicy: null, allowIntegerValues: true)));
 
 // CORS: solo los orígenes del frontend listados en appsettings.json pueden llamar la API desde el navegador
 var origenesPermitidos = builder.Configuration.GetSection("Cors:OrigenesPermitidos").Get<string[]>() ?? [];
@@ -38,6 +39,7 @@ builder.Services.AddScoped<JwtService>();
 builder.Services.AddScoped<RefugioRepository>();
 builder.Services.AddScoped<RefugioService>();
 
+builder.Services.AddScoped<SolicitudesAdopcionServices>();
 builder.Services.AddScoped<IUsuariosServices, UsuariosServices>();
 
 // Manejo global de excepciones
@@ -112,6 +114,7 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI(c =>
     {
         c.SwaggerEndpoint("/swagger/v1/swagger.json", "RescatApp API v1");
+        c.RoutePrefix = string.Empty;
     });
 }
 
