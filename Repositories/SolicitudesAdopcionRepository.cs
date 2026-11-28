@@ -14,6 +14,29 @@ namespace RescatApp.Repositories
                 ?? throw new InvalidOperationException("Cadena de conexión 'DefaultConnection' no encontrada.");
         }
 
+        private static string MapearEstadoDesdeBd(object valor)
+        {
+            string? str = valor?.ToString();
+            return str switch
+            {
+                "1" => "Pendiente",
+                "2" => "Aprobada",
+                "3" => "Rechazada",
+                _ => str ?? "Pendiente"
+            };
+        }
+
+        private static int MapearEstadoHaciaBd(string? estado)
+        {
+            return estado?.Trim().ToLower() switch
+            {
+                "pendiente" => 1,
+                "aprobada" => 2,
+                "rechazada" => 3,
+                _ => int.TryParse(estado, out int parsedId) ? parsedId : 1
+            };
+        }
+
         public async Task<List<SolicitudAdopcion>> ObtenerTodasAsync()
         {
             var lista = new List<SolicitudAdopcion>();
@@ -36,7 +59,7 @@ namespace RescatApp.Repositories
                                 IdMascota = reader.GetInt32(1),
                                 IdAdoptante = reader.GetInt32(2),
                                 FechaSolicitud = reader.IsDBNull(3) ? DateTime.Now : reader.GetDateTime(3),
-                                EstadoSolicitud = reader.IsDBNull(4) ? "Pendiente" : reader.GetString(4),
+                                EstadoSolicitud = reader.IsDBNull(4) ? "Pendiente" : MapearEstadoDesdeBd(reader.GetValue(4)),
                                 Observaciones = null
                             });
                         }
@@ -73,7 +96,7 @@ namespace RescatApp.Repositories
                                     IdMascota = reader.GetInt32(1),
                                     IdAdoptante = reader.GetInt32(2),
                                     FechaSolicitud = reader.IsDBNull(3) ? DateTime.Now : reader.GetDateTime(3),
-                                    EstadoSolicitud = reader.IsDBNull(4) ? "Pendiente" : reader.GetString(4),
+                                    EstadoSolicitud = reader.IsDBNull(4) ? "Pendiente" : MapearEstadoDesdeBd(reader.GetValue(4)),
                                     Observaciones = null
                                 };
                             }
@@ -112,7 +135,7 @@ namespace RescatApp.Repositories
                                     IdMascota = reader.GetInt32(1),
                                     IdAdoptante = reader.GetInt32(2),
                                     FechaSolicitud = reader.IsDBNull(3) ? DateTime.Now : reader.GetDateTime(3),
-                                    EstadoSolicitud = reader.IsDBNull(4) ? "Pendiente" : reader.GetString(4),
+                                    EstadoSolicitud = reader.IsDBNull(4) ? "Pendiente" : MapearEstadoDesdeBd(reader.GetValue(4)),
                                     Observaciones = null
                                 });
                             }
@@ -127,46 +150,40 @@ namespace RescatApp.Repositories
             return lista;
         }
 
-public async Task<int> CrearAsync(SolicitudAdopcion solicitud)
-{
-    try
-    {
-        using (var connection = new SqlConnection(_connectionString))
+        public async Task<int> CrearAsync(SolicitudAdopcion solicitud)
         {
-            await connection.OpenAsync();
-
-            // Determinar el ID del estado según el texto recibido
-            int idEstado = solicitud.EstadoSolicitud?.ToLower() switch
+            try
             {
-                "pendiente" => 1,
-                "aprobada" => 2,
-                "rechazada" => 3,
-                _ => int.TryParse(solicitud.EstadoSolicitud, out int parsedId) ? parsedId : 1
-            };
+                using (var connection = new SqlConnection(_connectionString))
+                {
+                    await connection.OpenAsync();
 
-            string query = @"INSERT INTO tbl_solicitud_adopcion 
-                             (id_mascota, id_adoptante, fecha_solicitud, estado_solicitud)
-                             VALUES 
-                             (@idMascota, @idAdoptante, @fechaSolicitud, @estadoSolicitud);
-                             SELECT SCOPE_IDENTITY();";
+                    int idEstado = MapearEstadoHaciaBd(solicitud.EstadoSolicitud);
 
-            using (var command = new SqlCommand(query, connection))
+                    string query = @"INSERT INTO tbl_solicitud_adopcion 
+                                     (id_mascota, id_adoptante, fecha_solicitud, estado_solicitud)
+                                     VALUES 
+                                     (@idMascota, @idAdoptante, @fechaSolicitud, @estadoSolicitud);
+                                     SELECT SCOPE_IDENTITY();";
+
+                    using (var command = new SqlCommand(query, connection))
+                    {
+                        command.Parameters.Add("@idMascota", System.Data.SqlDbType.Int).Value = solicitud.IdMascota;
+                        command.Parameters.Add("@idAdoptante", System.Data.SqlDbType.Int).Value = solicitud.IdAdoptante;
+                        command.Parameters.Add("@fechaSolicitud", System.Data.SqlDbType.DateTime).Value = solicitud.FechaSolicitud;
+                        command.Parameters.Add("@estadoSolicitud", System.Data.SqlDbType.Int).Value = idEstado;
+
+                        var newId = await command.ExecuteScalarAsync();
+                        return Convert.ToInt32(newId);
+                    }
+                }
+            }
+            catch (Exception ex)
             {
-                command.Parameters.Add("@idMascota", System.Data.SqlDbType.Int).Value = solicitud.IdMascota;
-                command.Parameters.Add("@idAdoptante", System.Data.SqlDbType.Int).Value = solicitud.IdAdoptante;
-                command.Parameters.Add("@fechaSolicitud", System.Data.SqlDbType.DateTime).Value = solicitud.FechaSolicitud;
-                command.Parameters.Add("@estadoSolicitud", System.Data.SqlDbType.Int).Value = idEstado;
-
-                var newId = await command.ExecuteScalarAsync();
-                return Convert.ToInt32(newId);
+                throw new Exception("Error al crear la solicitud de adopción: " + ex.Message, ex);
             }
         }
-    }
-    catch (Exception ex)
-    {
-        throw new Exception("Error al crear la solicitud de adopción: " + ex.Message, ex);
-    }
-}
+
         public async Task<bool> ActualizarEstadoAsync(int idSolicitud, string nuevoEstado)
         {
             try
@@ -174,14 +191,16 @@ public async Task<int> CrearAsync(SolicitudAdopcion solicitud)
                 using (var connection = new SqlConnection(_connectionString))
                 {
                     await connection.OpenAsync();
+                    int idEstado = MapearEstadoHaciaBd(nuevoEstado);
+
                     string query = @"UPDATE tbl_solicitud_adopcion 
                                      SET estado_solicitud = @estado 
                                      WHERE id_solicitud = @id";
 
                     using (var command = new SqlCommand(query, connection))
                     {
-                        command.Parameters.AddWithValue("@estado", nuevoEstado);
-                        command.Parameters.AddWithValue("@id", idSolicitud);
+                        command.Parameters.Add("@estado", System.Data.SqlDbType.Int).Value = idEstado;
+                        command.Parameters.Add("@id", System.Data.SqlDbType.Int).Value = idSolicitud;
 
                         int rowsAffected = await command.ExecuteNonQueryAsync();
                         return rowsAffected > 0;

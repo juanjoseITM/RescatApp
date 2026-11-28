@@ -40,8 +40,8 @@ namespace RescatApp.Repositories
                                 {
                                     IdSeguimiento = reader.GetInt32(0),
                                     FechaSeguimiento = reader.GetDateTime(1),
-                                    PesoActual = reader.IsDBNull(2) ? null : reader.GetDecimal(2),
-                                    EstadoSalud = reader.IsDBNull(3) ? null : reader.GetString(3),
+                                    PesoActual = reader.IsDBNull(2) ? null : Convert.ToDecimal(reader.GetValue(2)),
+                                    EstadoSalud = reader.IsDBNull(3) ? null : reader.GetValue(3).ToString(),
                                     Observaciones = reader.IsDBNull(4) ? null : reader.GetString(4),
                                     FotoEvidencia = reader.IsDBNull(5) ? null : reader.GetString(5),
                                     IdMascota = reader.GetInt32(6),

@@ -14,7 +14,7 @@ namespace RescatApp.Repositories
                 ?? throw new InvalidOperationException("Cadena de conexión 'DefaultConnection' no encontrada en appsettings.");
         }
 
-        // List (Obtener todas las mascotas con filtros opcionales)
+// List (Obtener todas las mascotas con filtros opcionales)
         public async Task<List<Mascota>> ObtenerMascotasAsync(string? especie, string? tamano)
         {
             var mascotas = new List<Mascota>();
@@ -30,7 +30,7 @@ namespace RescatApp.Repositories
                                             estado_adopcion, id_rescatista 
                                      FROM tbl_mascota 
                                      WHERE (@especie IS NULL OR LOWER(especie) = LOWER(@especie))
-                                       AND (@tamano IS NULL OR LOWER(tamano) = LOWER(@tamano))";
+                                       AND (@tamano IS NULL OR LOWER(CAST(tamano AS NVARCHAR(50))) = LOWER(@tamano))";
 
                     using (var command = new SqlCommand(query, connection))
                     {
@@ -49,11 +49,11 @@ namespace RescatApp.Repositories
                                     Raza = reader.IsDBNull(3) ? null : reader.GetString(3),
                                     EdadAprox = reader.IsDBNull(4) ? null : reader.GetInt32(4),
                                     Sexo = reader.IsDBNull(5) ? null : reader.GetString(5),
-                                    Tamano = reader.IsDBNull(6) ? null : reader.GetString(6),
-                                    EstadoSalud = reader.IsDBNull(7) ? null : reader.GetString(7),
+                                    Tamano = reader.IsDBNull(6) ? null : reader.GetValue(6).ToString(),
+                                    EstadoSalud = reader.IsDBNull(7) ? null : reader.GetValue(7).ToString(),
                                     Descripcion = reader.IsDBNull(8) ? null : reader.GetString(8),
                                     FechaIngreso = reader.IsDBNull(9) ? DateTime.Now : reader.GetDateTime(9),
-                                    EstadoAdopcion = reader.IsDBNull(10) ? string.Empty : reader.GetString(10),
+                                    EstadoAdopcion = reader.IsDBNull(10) ? string.Empty : reader.GetValue(10).ToString() ?? string.Empty,
                                     IdRescatista = reader.IsDBNull(11) ? 0 : reader.GetInt32(11)
                                 });
                             }
@@ -103,11 +103,11 @@ namespace RescatApp.Repositories
                                     Raza = reader.IsDBNull(3) ? null : reader.GetString(3),
                                     EdadAprox = reader.IsDBNull(4) ? null : reader.GetInt32(4),
                                     Sexo = reader.IsDBNull(5) ? null : reader.GetString(5),
-                                    Tamano = reader.IsDBNull(6) ? null : reader.GetString(6),
-                                    EstadoSalud = reader.IsDBNull(7) ? null : reader.GetString(7),
+                                    Tamano = reader.IsDBNull(6) ? null : reader.GetValue(6).ToString(),
+                                    EstadoSalud = reader.IsDBNull(7) ? null : reader.GetValue(7).ToString(),
                                     Descripcion = reader.IsDBNull(8) ? null : reader.GetString(8),
                                     FechaIngreso = reader.IsDBNull(9) ? DateTime.Now : reader.GetDateTime(9),
-                                    EstadoAdopcion = reader.IsDBNull(10) ? string.Empty : reader.GetString(10),
+                                    EstadoAdopcion = reader.IsDBNull(10) ? string.Empty : reader.GetValue(10).ToString() ?? string.Empty,
                                     IdRescatista = reader.IsDBNull(11) ? 0 : reader.GetInt32(11)
                                 };
                             }
