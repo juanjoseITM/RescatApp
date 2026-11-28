@@ -8,8 +8,11 @@
     <NoWarn>$(NoWarn);1591</NoWarn>
   </PropertyGroup>
 
-<ItemGroup>
-    <Compile Remove="Tests\**" />
+  <ItemGroup>
+    <Compile Remove="Tests\**;RescatApp.Tests\**;Services\Tests\**" />
+    <Content Remove="Tests\**;RescatApp.Tests\**;Services\Tests\**" />
+    <EmbeddedResource Remove="Tests\**;RescatApp.Tests\**;Services\Tests\**" />
+    <None Remove="Tests\**;RescatApp.Tests\**;Services\Tests\**" />
   </ItemGroup>
 
   <ItemGroup>
@@ -27,13 +30,6 @@
 
   <ItemGroup>
     <Folder Include="Utilities\" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <Compile Remove="RescatApp.Tests\**" />
-    <Content Remove="RescatApp.Tests\**" />
-    <EmbeddedResource Remove="RescatApp.Tests\**" />
-    <None Remove="RescatApp.Tests\**" />
   </ItemGroup>
 
 </Project>
