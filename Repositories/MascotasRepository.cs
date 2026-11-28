@@ -14,7 +14,7 @@ namespace RescatApp.Repositories
                 ?? throw new InvalidOperationException("Cadena de conexión 'DefaultConnection' no encontrada en appsettings.");
         }
 
-        // Helpers para aceptar tanto IDs ("1") como nombres ("Pequeño", "En Tratamiento", "En Proceso")
+        // Helpers de entrada (Texto -> ID para SQL Server)
         private static object MapearTamano(string? tamano)
         {
             if (string.IsNullOrWhiteSpace(tamano)) return DBNull.Value;
@@ -61,6 +61,47 @@ namespace RescatApp.Repositories
             };
         }
 
+        // Helpers de salida (ID de SQL Server -> Texto para el Frontend)
+        private static string? DesmapearTamano(object? valor)
+        {
+            if (valor == null || valor == DBNull.Value) return null;
+            return valor.ToString() switch
+            {
+                "1" => "Pequeño",
+                "2" => "Mediano",
+                "3" => "Grande",
+                "4" => "Muy Grande",
+                var texto => texto
+            };
+        }
+
+        private static string? DesmapearEstadoSalud(object? valor)
+        {
+            if (valor == null || valor == DBNull.Value) return null;
+            return valor.ToString() switch
+            {
+                "1" => "Excelente",
+                "2" => "Bueno",
+                "3" => "En Tratamiento",
+                "4" => "Delicado",
+                "5" => "Recuperación",
+                var texto => texto
+            };
+        }
+
+        private static string DesmapearEstadoAdopcion(object? valor)
+        {
+            if (valor == null || valor == DBNull.Value) return "Disponible";
+            return valor.ToString() switch
+            {
+                "1" => "Disponible",
+                "2" => "En Proceso",
+                "3" => "Adoptado",
+                "4" => "No Disponible",
+                var texto => texto ?? "Disponible"
+            };
+        }
+
         // List (Obtener todas las mascotas con filtros opcionales)
         public async Task<List<Mascota>> ObtenerMascotasAsync(string? especie, string? tamano)
         {
@@ -96,11 +137,11 @@ namespace RescatApp.Repositories
                                     Raza = reader.IsDBNull(3) ? null : reader.GetString(3),
                                     EdadAprox = reader.IsDBNull(4) ? null : reader.GetInt32(4),
                                     Sexo = reader.IsDBNull(5) ? null : reader.GetString(5),
-                                    Tamano = reader.IsDBNull(6) ? null : reader.GetValue(6).ToString(),
-                                    EstadoSalud = reader.IsDBNull(7) ? null : reader.GetValue(7).ToString(),
+                                    Tamano = reader.IsDBNull(6) ? null : DesmapearTamano(reader.GetValue(6)),
+                                    EstadoSalud = reader.IsDBNull(7) ? null : DesmapearEstadoSalud(reader.GetValue(7)),
                                     Descripcion = reader.IsDBNull(8) ? null : reader.GetString(8),
                                     FechaIngreso = reader.IsDBNull(9) ? DateTime.Now : reader.GetDateTime(9),
-                                    EstadoAdopcion = reader.IsDBNull(10) ? string.Empty : reader.GetValue(10).ToString() ?? string.Empty,
+                                    EstadoAdopcion = reader.IsDBNull(10) ? "Disponible" : DesmapearEstadoAdopcion(reader.GetValue(10)),
                                     IdRescatista = reader.IsDBNull(11) ? 0 : reader.GetInt32(11)
                                 });
                             }
@@ -150,11 +191,11 @@ namespace RescatApp.Repositories
                                     Raza = reader.IsDBNull(3) ? null : reader.GetString(3),
                                     EdadAprox = reader.IsDBNull(4) ? null : reader.GetInt32(4),
                                     Sexo = reader.IsDBNull(5) ? null : reader.GetString(5),
-                                    Tamano = reader.IsDBNull(6) ? null : reader.GetValue(6).ToString(),
-                                    EstadoSalud = reader.IsDBNull(7) ? null : reader.GetValue(7).ToString(),
+                                    Tamano = reader.IsDBNull(6) ? null : DesmapearTamano(reader.GetValue(6)),
+                                    EstadoSalud = reader.IsDBNull(7) ? null : DesmapearEstadoSalud(reader.GetValue(7)),
                                     Descripcion = reader.IsDBNull(8) ? null : reader.GetString(8),
                                     FechaIngreso = reader.IsDBNull(9) ? DateTime.Now : reader.GetDateTime(9),
-                                    EstadoAdopcion = reader.IsDBNull(10) ? string.Empty : reader.GetValue(10).ToString() ?? string.Empty,
+                                    EstadoAdopcion = reader.IsDBNull(10) ? "Disponible" : DesmapearEstadoAdopcion(reader.GetValue(10)),
                                     IdRescatista = reader.IsDBNull(11) ? 0 : reader.GetInt32(11)
                                 };
                             }
